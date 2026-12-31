@@ -7,23 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Refinar logo e aplicar em tudo
+      - name: Limpeza final
         run: |
-          pip install -q pillow
-          sed -i 's/range(900)/range(260)/; s/random.randint(8,30)/random.randint(4,12)/' /dev/null || true
-          cat > /tmp/ajuste.py <<'PY'
-          import re
-          h=open('index.html',encoding='utf-8',errors='ignore').read()
-          print('logo-mado.svg usos:',h.count('logo-mado.svg'))
-          print('logo-mado.png usos:',h.count('logo-mado.png'))
-          print('hash antiga presente:', 'a0b27f92a1dd0d0a9e1a3c0d' in h)
-          h=h.replace('logo-mado.svg','logo-mado.png')
-          open('index.html','w',encoding='utf-8').write(h)
-          PY
-          python3 /tmp/ajuste.py
-          for r in Sbturismo-admin Sbviagens sb-viajens barber-bike barber-bike-admin gestao-mec-cantele gestao-tsc-torno-solda Academia-Gest-o; do echo "== $r"; git clone --depth 1 -q https://github.com/DoMaTECH-dev/$r.git /tmp/$r 2>/dev/null || continue; grep -RhoE --exclude-dir=.git '.{0,70}MaDo-Tech.{0,40}' /tmp/$r 2>/dev/null | sed 's/data:image[^ ]*/DATA/g' | head -6; done
+          grep -c 'logo-mado.png' index.html; grep -ci 'DoMaTECH' index.html || true; ls -l logo-mado.png favicon.png
+          rm -f logo-mado.svg referencia-*.png .github/workflows/auditoria-logo.yml
           git config user.name 'MaDo-Tech Bot'
           git config user.email 'domatech.dev@gmail.com'
           git add -A
-          git commit -m 'feat: usa nova logo MD MaDo-Tech em todo o site' || echo sem-mudanca
+          git commit -m 'chore: remove logo antiga e arquivos temporarios' || echo sem-mudanca
           git push
