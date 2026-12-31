@@ -1,0 +1,28 @@
+name: diag
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import re
+          s=open('index.html',encoding='utf-8').read()
+          for m in re.finditer(r'<img[^>]*>',s):
+           t=m.group(0)
+           print('IMG',re.search(r'alt="([^"]*)"',t).group(1) if 'alt=' in t else '-',re.search(r'class="([^"]*)"',t).group(1) if 'class=' in t else '-',t[:60])
+          def repl(m):
+           cls=re.search(r'class="([^"]*)"',m.group(0))
+           return '<img src="logo-mado.svg" alt="Logo MaDo-Tech"'+(' class="'+cls.group(1)+'"' if cls else '')+'>'
+          s,n=re.subn(r'<img[^>]*src="data:[^"]+"[^>]*>(?=\s*(?:<[^>]+>\s*)?MaDo-Tech)',repl,s)
+          print('pill replaced',n)
+          open('index.html','w',encoding='utf-8').write(s)
+          PY
+          rm .github/workflows/diag.yml
+          git config user.name 'MaDo-Tech'
+          git config user.email 'domatech.dev@gmail.com'
+          git add -A
+          git diff --cached --quiet || (git commit -m 'Atualiza logo restante para MaDo-Tech' && git push)
