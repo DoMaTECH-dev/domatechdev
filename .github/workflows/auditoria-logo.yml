@@ -1,0 +1,20 @@
+name: auditoria-logo
+on: workflow_dispatch
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auditar projetos
+        run: |
+          for r in domatechdev Sbturismo-admin Sbviagens sb-viajens barber-bike barber-bike-admin gestao-mec-cantele gestao-tsc-torno-solda Academia-Gest-o; do
+            echo "===== REPO $r ====="
+            git clone --depth 1 -q https://github.com/DoMaTECH-dev/$r.git /tmp/$r 2>&1 || continue
+            cd /tmp/$r
+            echo "-- imagens --"
+            find . -path ./.git -prune -o -type f \( -iname '*logo*' -o -iname '*favicon*' -o -iname '*.png' -o -iname '*.svg' -o -iname '*.ico' -o -iname '*.webp' -o -iname '*.jpg' \) -printf '%s %p\n' | sort -n | tail -40
+            echo "-- ocorrencias --"
+            grep -RInE --exclude-dir=.git --exclude='*.png' --exclude='*.jpg' --exclude='*.webp' --exclude='*.ico' -i 'mado|doma-?tech|domatech|desenvolvido por|logo' . 2>/dev/null | cut -c1-260 | head -120
+            echo "-- data image --"
+            grep -RIl --exclude-dir=.git 'data:image' . 2>/dev/null | head -20
+            cd /tmp
+          done
