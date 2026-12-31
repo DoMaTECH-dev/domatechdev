@@ -1,18 +1,31 @@
 name: auditoria-logo
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - name: Resumo
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extrair logos embutidas
         run: |
-          for r in domatechdev Sbturismo-admin Sbviagens sb-viajens barber-bike barber-bike-admin gestao-mec-cantele gestao-tsc-torno-solda Academia-Gest-o; do
-          echo "===== $r ====="
-          git clone --depth 1 -q https://github.com/DoMaTECH-dev/$r.git /tmp/$r || continue
-          cd /tmp/$r
-          find . -path ./.git -prune -o -type f \( -iname '*doma*' -o -iname '*mado*' -o -iname '*logo*empresa*' \) -print
-          grep -RhoE --exclude-dir=.git '.{0,90}(MaDo-Tech|DoMa-Tech|logo-domatech|logo-mado|domatechdev\.com\.br).{0,90}' . 2>/dev/null | sed 's/[[:space:]][[:space:]]*/ /g' | sort | uniq -c | head -25
-          echo "-- DT/MD soltos --"
-          grep -RhoE --exclude-dir=.git '>.{0,3}(DT|MD).{0,3}<' . 2>/dev/null | sort | uniq -c | head
-          cd /tmp
-          done
+          git log --oneline --before='2026-12-31' -3
+          OLD=$(git rev-list -1 --before='2026-12-31' HEAD)
+          echo OLD=$OLD
+          git show $OLD:index.html > /tmp/old.html || git show $OLD:./index.html > /tmp/old.html
+          grep -oE 'data:image/[a-z]+;base64,[A-Za-z0-9+/=]+' /tmp/old.html > /tmp/old-imgs.txt || true
+          grep -oE 'data:image/[a-z]+;base64,[A-Za-z0-9+/=]+' index.html > /tmp/new-imgs.txt || true
+          wc -c /tmp/old-imgs.txt /tmp/new-imgs.txt; awk '{print NR, length($0)}' /tmp/old-imgs.txt; awk '{print NR, length($0)}' /tmp/new-imgs.txt
+          sort -t, -k2 -n /tmp/old-imgs.txt | tail -1 | cut -d, -f2- | base64 -d > referencia-logo-antiga.png || true
+          file referencia-logo-antiga.png; ls -l referencia-logo-antiga.png
+          echo '-- imgs atuais sem base64 --'
+          sed -E 's/data:image[^"]*/DATA/g' index.html | grep -oE '<img[^>]{0,220}>' | head -30
+          echo '-- favicon og --'
+          grep -oE '<link[^>]*(icon|manifest)[^>]*>|<meta[^>]*(og:image|twitter:image)[^>]*>' index.html | head -20
+          git config user.name 'MaDo-Tech Bot'
+          git config user.email 'domatech.dev@gmail.com'
+          git add referencia-logo-antiga.png
+          git commit -m 'chore: referencia temporaria da logo antiga' || echo sem-mudanca
+          git push
